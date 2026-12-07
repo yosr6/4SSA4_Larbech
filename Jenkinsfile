@@ -47,7 +47,7 @@ pipeline {
         stage('Quality Gate') {
             steps {
                 timeout(time: 5, unit: 'MINUTES') {
-                    waitForQualityGate abortPipeline: true
+                    waitForQualityGate abortPipeline: true, credentialsId: 'sonar-token'
                 }
             }
         }
@@ -62,8 +62,8 @@ pipeline {
 
         stage('Docker Build & Deploy') {
             steps {
-                sh 'docker compose build'
-                sh 'docker compose up -d'
+                sh 'docker compose -p projetdevops build'
+                sh 'docker compose -p projetdevops up -d'
             }
         }
     }

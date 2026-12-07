@@ -11,10 +11,12 @@ pipeline {
 
     environment {
         SONAR_PROJECT_KEY = 'projet-devops-backend'
+        DOCKERHUB_BACKEND_IMAGE = 'yosrlarbech/yosrlarbech_4ssa4_projetdevops-backend'
+        DOCKERHUB_FRONTEND_IMAGE = 'yosrlarbech/yosrlarbech_4ssa4_projetdevops-frontend'
     }
 
     stages {
-        stage('GIT') {
+        stage('Checkout') {
             steps {
                 checkout scm
             }
@@ -72,9 +74,26 @@ pipeline {
             }
         }
 
-        stage('Docker Build & Deploy') {
+        stage('Docker Build') {
             steps {
+                sh 'docker build -t ${DOCKERHUB_BACKEND_IMAGE}:latest ./backend'
+                sh 'docker build -t ${DOCKERHUB_FRONTEND_IMAGE}:latest ./frontend'
                 sh 'docker compose -p projetdevops build'
+            }
+        }
+
+        stage('Docker Push') {
+            steps {
+                withCredentials([usernamePassword(credentialsId: 'dockerhub-creds', usernameVariable: 'DOCKER_USER', passwordVariable: 'DOCKER_PASS')]) {
+                    sh 'echo "$DOCKER_PASS" | docker login -u "$DOCKER_USER" --password-stdin'
+                    sh 'docker push ${DOCKERHUB_BACKEND_IMAGE}:latest'
+                    sh 'docker push ${DOCKERHUB_FRONTEND_IMAGE}:latest'
+                }
+            }
+        }
+
+        stage('Deploy') {
+            steps {
                 sh 'docker compose -p projetdevops up -d'
             }
         }
@@ -82,7 +101,7 @@ pipeline {
 
     post {
         success {
-            echo 'Pipeline terminé avec succès !'
+            echo 'Pipeline CI/CD terminé avec succès !'
         }
         failure {
             echo 'Le pipeline a échoué.'

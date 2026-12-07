@@ -46,8 +46,16 @@ pipeline {
 
         stage('Quality Gate') {
             steps {
-                timeout(time: 5, unit: 'MINUTES') {
-                    waitForQualityGate abortPipeline: true, credentialsId: 'sonar-token'
+                withCredentials([string(credentialsId: 'sonar-token', variable: 'SONAR_TOKEN')]) {
+                    sh '''
+                        sleep 5
+                        QG_STATUS=$(curl -s -u "${SONAR_TOKEN}:" "http://192.168.33.10:9000/api/qualitygates/project_status?projectKey=${SONAR_PROJECT_KEY}" | grep -o '"status":"[^"]*"' | head -n1 | cut -d'"' -f4)
+                        echo "SonarQube Quality Gate Status: ${QG_STATUS}"
+                        if [ "${QG_STATUS}" != "OK" ]; then
+                            echo "Quality Gate failed: ${QG_STATUS}"
+                            exit 1
+                        fi
+                    '''
                 }
             }
         }
